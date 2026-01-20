@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:fl_chart/fl_chart.dart';
 import '../../providers/analytics_provider.dart';
 import 'export_screen.dart';
 
@@ -23,6 +24,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
       _loadData();
     });
   }
+
+  String _currentTrendType = 'monthly';
 
   @override
   void dispose() {
@@ -325,6 +328,21 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
               ),
             ),
             const SizedBox(height: 24),
+            // Individual vs Group Section
+            if (provider.individualVsGroup != null) ...[
+              const Text(
+                'Individual vs Group',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF1E1E2D),
+                  letterSpacing: -0.5,
+                ),
+              ),
+              const SizedBox(height: 16),
+              _buildIndividualVsGroupCard(provider.individualVsGroup!),
+              const SizedBox(height: 24),
+            ],
             // Stats Row
             Row(
               children: [
@@ -357,6 +375,106 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildIndividualVsGroupCard(IndividualVsGroupData data) {
+    final percentage = data.totalGroupSpent > 0
+        ? data.individualSpent / data.totalGroupSpent
+        : 0.0;
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Your Share',
+                    style: TextStyle(color: Color(0xFF9599B3), fontSize: 13),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '\$${data.individualSpent.toStringAsFixed(2)}',
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF6366F1),
+                    ),
+                  ),
+                ],
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  const Text(
+                    'Total Group',
+                    style: TextStyle(color: Color(0xFF9599B3), fontSize: 13),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '\$${data.totalGroupSpent.toStringAsFixed(2)}',
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF1E1E2D),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          Stack(
+            children: [
+              Container(
+                height: 10,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE8E8F0),
+                  borderRadius: BorderRadius.circular(5),
+                ),
+              ),
+              FractionallySizedBox(
+                widthFactor: percentage.clamp(0.0, 1.0),
+                child: Container(
+                  height: 10,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF6366F1), Color(0xFF8B5CF6)],
+                    ),
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'You contribute ${(percentage * 100).toStringAsFixed(1)}% to total group spending',
+            style: TextStyle(
+              color: Colors.grey.shade600,
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -400,6 +518,45 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // Category Pie Chart
+                  Container(
+                    width: double.infinity,
+                    height: 200,
+                    margin: const EdgeInsets.only(bottom: 24),
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.04),
+                          blurRadius: 16,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: PieChart(
+                      PieChartData(
+                        sectionsSpace: 4,
+                        centerSpaceRadius: 40,
+                        sections: provider.categories
+                            .map(
+                              (cat) => PieChartSectionData(
+                                color: _getCategoryColor(cat.category),
+                                value: cat.amount,
+                                title: '${cat.percentage.toStringAsFixed(0)}%',
+                                radius: 50,
+                                titleStyle: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            )
+                            .toList(),
+                      ),
+                    ),
+                  ),
                   // Total Spending
                   Container(
                     width: double.infinity,
@@ -461,10 +618,10 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
   Widget _buildTrendsTab(AnalyticsProvider provider) {
     return RefreshIndicator(
       onRefresh: () async {
-        await provider.loadMonthlyTrends();
+        await provider.loadTrends(type: _currentTrendType);
       },
       color: const Color(0xFF6366F1),
-      child: provider.monthlyTrends.isEmpty
+      child: provider.trends.isEmpty
           ? Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -497,23 +654,145 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Monthly Spending',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF1E1E2D),
-                      letterSpacing: -0.5,
-                    ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        _currentTrendType == 'monthly'
+                            ? 'Monthly Spending'
+                            : 'Yearly Spending',
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF1E1E2D),
+                          letterSpacing: -0.5,
+                        ),
+                      ),
+                      // Toggle
+                      Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          children: [
+                            _buildTrendToggle('monthly', 'M'),
+                            _buildTrendToggle('yearly', 'Y'),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 16),
-                  // Monthly bars
-                  ...provider.monthlyTrends.map(
-                    (month) => _buildMonthlyBar(month, provider),
+                  // Monthly/Yearly bars
+                  ...provider.trends.map(
+                    (trend) => _buildTrendBar(trend, provider),
                   ),
                 ],
               ),
             ),
+    );
+  }
+
+  Widget _buildTrendToggle(String type, String label) {
+    final isSelected = _currentTrendType == type;
+    return GestureDetector(
+      onTap: () {
+        if (!isSelected) {
+          setState(() => _currentTrendType = type);
+          context.read<AnalyticsProvider>().loadTrends(
+            type: type,
+            range: type == 'yearly' ? 5 : 6,
+          );
+        }
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: isSelected ? Colors.white : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.05),
+                    blurRadius: 4,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: isSelected ? const Color(0xFF6366F1) : Colors.grey,
+            fontWeight: FontWeight.w700,
+            fontSize: 12,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTrendBar(TrendData trend, AnalyticsProvider provider) {
+    final maxSpent = provider.trends
+        .map((m) => m.spent)
+        .fold(0.0, (a, b) => a > b ? a : b);
+    final percentage = maxSpent > 0 ? trend.spent / maxSpent : 0.0;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                trend.displayLabel,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                  color: Color(0xFF1E1E2D),
+                ),
+              ),
+              Text(
+                '\$${trend.spent.toStringAsFixed(2)}',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                  color: Color(0xFF6366F1),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Container(
+            height: 12,
+            decoration: BoxDecoration(
+              color: const Color(0xFFE8E8F0),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: FractionallySizedBox(
+              alignment: Alignment.centerLeft,
+              widthFactor: percentage,
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF6366F1), Color(0xFF8B5CF6)],
+                  ),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '${trend.count} expense${trend.count != 1 ? 's' : ''}',
+            style: const TextStyle(color: Color(0xFF9599B3), fontSize: 12),
+          ),
+        ],
+      ),
     );
   }
 
@@ -689,68 +968,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
                 ),
               ),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMonthlyBar(MonthlyData month, AnalyticsProvider provider) {
-    final maxSpent = provider.monthlyTrends
-        .map((m) => m.spent)
-        .reduce((a, b) => a > b ? a : b);
-    final percentage = maxSpent > 0 ? month.spent / maxSpent : 0.0;
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                month.displayMonth,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 14,
-                  color: Color(0xFF1E1E2D),
-                ),
-              ),
-              Text(
-                '\$${month.spent.toStringAsFixed(2)}',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
-                  color: Color(0xFF6366F1),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Container(
-            height: 12,
-            decoration: BoxDecoration(
-              color: const Color(0xFFE8E8F0),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: FractionallySizedBox(
-              alignment: Alignment.centerLeft,
-              widthFactor: percentage,
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF6366F1), Color(0xFF8B5CF6)],
-                  ),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            '${month.count} expense${month.count != 1 ? 's' : ''}',
-            style: const TextStyle(color: Color(0xFF9599B3), fontSize: 12),
           ),
         ],
       ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../providers/theme_provider.dart';
+import 'package:frontend/providers/notification_provider.dart';
 
 class ThemeScreen extends StatelessWidget {
   const ThemeScreen({super.key});
@@ -228,6 +229,11 @@ class ThemeScreen extends StatelessWidget {
       onTap: () {
         HapticFeedback.lightImpact();
         themeProvider.setThemeMode(mode);
+        context.read<NotificationProvider>().addLocalNotification(
+          title: 'Theme Updated',
+          message: 'App theme changed to ${themeProvider.themeModeLabel} mode',
+          type: 'theme_change',
+        );
       },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),

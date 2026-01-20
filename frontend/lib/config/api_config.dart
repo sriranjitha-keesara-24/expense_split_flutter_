@@ -1,26 +1,52 @@
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:http/http.dart' as http;
+import 'dart:io';
+
 class ApiConfig {
-  // Base URL - change this for production
-  // Use your computer's IP address for mobile devices to connect
-  static const String baseUrl = 'http://192.168.0.106:5000/api';
+  // Base URL - configured via .env file
+  // Edit .env file to change the API URL without modifying code
+  // Fallback to a default if .env is not loaded
+  static String get baseUrl {
+    return dotenv.env['API_BASE_URL'] ??
+        (Platform.isAndroid
+            ? 'http://10.0.2.2:5000/api' // Android emulator
+            : 'http://localhost:5000/api'); // iOS simulator/Web
+  }
+
+  // Add timeout and retry logic
+  static const Duration timeout = Duration(seconds: 30);
+  static const int maxRetries = 3;
+
+  // Helper method to check connection
+  static Future<bool> checkConnection() async {
+    try {
+      final response = await http
+          .get(Uri.parse(baseUrl.replaceAll('/api', '/api/health')))
+          .timeout(timeout);
+      return response.statusCode == 200;
+    } catch (e) {
+      return false;
+    }
+  }
 
   // Auth endpoints
-  static const String register = '$baseUrl/auth/register';
-  static const String login = '$baseUrl/auth/login';
-  static const String forgotPassword = '$baseUrl/auth/forgot-password';
-  static const String getMe = '$baseUrl/auth/me';
-  static const String updatePassword = '$baseUrl/auth/password';
+  static String get register => '$baseUrl/auth/register';
+  static String get login => '$baseUrl/auth/login';
+  static String get forgotPassword => '$baseUrl/auth/forgot-password';
+  static String get getMe => '$baseUrl/auth/me';
+  static String get updatePassword => '$baseUrl/auth/password';
 
   // User endpoints
-  static const String users = '$baseUrl/users';
-  static const String userProfile = '$baseUrl/users/profile';
-  static const String searchUsers = '$baseUrl/users/search';
-  static const String deleteAccount = '$baseUrl/users/account';
-  static const String friends = '$baseUrl/users/friends';
-  static const String friendRequests = '$baseUrl/users/friends/requests';
-  static const String friendRequest = '$baseUrl/users/friends/request';
+  static String get users => '$baseUrl/users';
+  static String get userProfile => '$baseUrl/users/profile';
+  static String get searchUsers => '$baseUrl/users/search';
+  static String get deleteAccount => '$baseUrl/users/account';
+  static String get friends => '$baseUrl/users/friends';
+  static String get friendRequests => '$baseUrl/users/friends/requests';
+  static String get friendRequest => '$baseUrl/users/friends/request';
 
   // Group endpoints
-  static const String groups = '$baseUrl/groups';
+  static String get groups => '$baseUrl/groups';
   static String group(String id) => '$baseUrl/groups/$id';
   static String groupMembers(String id) => '$baseUrl/groups/$id/members';
   static String groupMember(String groupId, String memberId) =>
@@ -31,7 +57,7 @@ class ApiConfig {
   static String unarchiveGroup(String id) => '$baseUrl/groups/$id/unarchive';
 
   // Expense endpoints
-  static const String expenses = '$baseUrl/expenses';
+  static String get expenses => '$baseUrl/expenses';
   static String expense(String id) => '$baseUrl/expenses/$id';
   static String groupExpenses(String groupId) =>
       '$baseUrl/expenses/group/$groupId';
@@ -39,13 +65,19 @@ class ApiConfig {
   static String expenseReceipt(String id) => '$baseUrl/expenses/$id/receipt';
 
   // Settlement endpoints
-  static const String settlements = '$baseUrl/settlements';
-  static const String userBalance = '$baseUrl/settlements/user/balance';
-  static const String transactions = '$baseUrl/settlements/transactions';
+  static String get settlements => '$baseUrl/settlements';
+  static String get userBalance => '$baseUrl/settlements/user/balance';
+  static String get transactions => '$baseUrl/settlements/transactions';
   static String groupBalances(String groupId) =>
       '$baseUrl/settlements/group/$groupId/balances';
   static String groupSimplified(String groupId) =>
       '$baseUrl/settlements/group/$groupId/simplified';
   static String groupSettlements(String groupId) =>
       '$baseUrl/settlements/group/$groupId';
+
+  // Notification endpoints
+  static String get notifications => '$baseUrl/notifications';
+  static String get readAllNotifications => '$baseUrl/notifications/read-all';
+  static String markNotificationRead(String id) =>
+      '$baseUrl/notifications/$id/read';
 }

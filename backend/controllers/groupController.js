@@ -1,5 +1,7 @@
 const Group = require('../models/Group');
 const User = require('../models/User');
+const { createNotification } = require('./notificationController');
+
 
 // @desc    Create a new group
 // @route   POST /api/groups
@@ -35,6 +37,23 @@ const createGroup = async (req, res, next) => {
                 }
             }
             await group.save();
+        }
+
+        // Notify invited members
+        if (members && members.length > 0) {
+            for (const memberId of members) {
+                if (memberId !== req.user._id.toString()) {
+                    await createNotification({
+                        recipient: memberId,
+                        sender: req.user._id,
+                        group: group._id,
+                        type: 'group_added',
+                        title: 'Added to New Group',
+                        message: `${req.user.name} added you to the group "${name}"`,
+                        data: { groupId: group._id },
+                    });
+                }
+            }
         }
 
         // Populate members
@@ -398,7 +417,22 @@ const deleteGroup = async (req, res, next) => {
             throw new Error('Only admins can delete groups');
         }
 
+        // Notify members before deletion
+        const activeMembers = group.members.filter(m => m.isActive && (m.user._id || m.user).toString() !== req.user._id.toString());
+        for (const member of activeMembers) {
+            const memberId = member.user._id || member.user;
+            await createNotification({
+                recipient: memberId,
+                sender: req.user._id,
+                group: group._id,
+                type: 'group_deleted',
+                title: 'Group Deleted',
+                message: `${req.user.name} deleted the group "${group.name}"`,
+            });
+        }
+
         await Group.findByIdAndDelete(req.params.id);
+
 
         res.json({
             success: true,

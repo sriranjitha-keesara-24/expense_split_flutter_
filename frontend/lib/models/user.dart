@@ -23,23 +23,25 @@ class User {
 
   factory User.fromJson(Map<String, dynamic> json) {
     return User(
-      id: json['_id'] ?? json['id'],
-      name: json['name'],
-      email: json['email'],
+      id: json['_id'] ?? json['id'] ?? '',
+      name: json['name'] ?? 'User',
+      email: json['email'] ?? '',
       phone: json['phone'],
       avatar: json['avatar'],
       friends: json['friends'] != null
           ? List<String>.from(
-              json['friends'].map((f) => f is String ? f : f['_id']),
+              json['friends'].map(
+                (f) => f is String ? f : (f is Map ? f['_id'] : ''),
+              ),
             )
           : [],
       settings: UserSettings.fromJson(json['settings'] ?? {}),
       lastLogin: json['lastLogin'] != null
-          ? DateTime.parse(json['lastLogin'])
+          ? DateTime.tryParse(json['lastLogin'])
           : null,
-      createdAt: DateTime.parse(
-        json['createdAt'] ?? DateTime.now().toIso8601String(),
-      ),
+      createdAt: json['createdAt'] != null
+          ? (DateTime.tryParse(json['createdAt']) ?? DateTime.now())
+          : DateTime.now(),
     );
   }
 

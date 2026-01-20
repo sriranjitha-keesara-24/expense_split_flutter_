@@ -98,13 +98,13 @@ class UserService {
     return [];
   }
 
-  Future<bool> sendFriendRequest(String userId) async {
+  Future<ApiResponse> sendFriendRequest(String userId) async {
     final response = await _api.post(
       ApiConfig.friendRequest,
       body: {'userId': userId},
     );
 
-    return response.success;
+    return response;
   }
 
   Future<bool> respondToFriendRequest({

@@ -4,6 +4,7 @@ const {
     getGroupBalances,
     getSimplifiedSettlements,
     createSettlement,
+    deleteSettlement,
     getGroupSettlements,
     getUserOverallBalance,
     getTransactionHistory,
@@ -27,5 +28,8 @@ router.get('/group/:groupId', getGroupSettlements);
 
 // Create settlement
 router.post('/', settlementValidation.create, validate, createSettlement);
+
+// Delete settlement
+router.delete('/:id', deleteSettlement);
 
 module.exports = router;

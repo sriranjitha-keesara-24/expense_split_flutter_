@@ -6,7 +6,9 @@ import 'package:path_provider/path_provider.dart';
 import 'dart:io';
 import '../../config/theme.dart';
 import '../../providers/analytics_provider.dart';
+import '../../providers/auth_provider.dart';
 import '../../services/analytics_service.dart';
+import '../../services/pdf_service.dart';
 
 class ExportScreen extends StatefulWidget {
   const ExportScreen({super.key});
@@ -109,6 +111,52 @@ class _ExportScreenState extends State<ExportScreen> {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
+              margin: const EdgeInsets.all(16),
+            ),
+          );
+        }
+      } else if (_selectedFormat == 'pdf') {
+        final exportData = await _analyticsService.getExportData(
+          startDate: _startDate,
+          endDate: _endDate,
+        );
+
+        final expenses = List<Map<String, dynamic>>.from(
+          exportData['expenses'],
+        );
+        final summary = Map<String, dynamic>.from(exportData['summary']);
+        final userName = context.read<AuthProvider>().user?.name ?? 'User';
+
+        final pdfBytes = await PdfService.generateExpenseReport(
+          expenses: expenses,
+          summary: summary,
+          dateRange:
+              '${_formatDisplayDate(_startDate)} to ${_formatDisplayDate(_endDate)}',
+          userName: userName,
+        );
+
+        // Save to file
+        final directory = await getTemporaryDirectory();
+        final fileName =
+            'expense_report_${_formatDate(_startDate)}_to_${_formatDate(_endDate)}.pdf';
+        final file = File('${directory.path}/$fileName');
+        await file.writeAsBytes(pdfBytes);
+
+        // Share file
+        await Share.shareXFiles(
+          [XFile(file.path)],
+          subject: 'Expense Report PDF',
+          text:
+              'Detailed expense report from ${_formatDisplayDate(_startDate)} to ${_formatDisplayDate(_endDate)}',
+        );
+
+        if (mounted) {
+          HapticFeedback.heavyImpact();
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text('PDF report ready!'),
+              backgroundColor: AppTheme.success,
+              behavior: SnackBarBehavior.floating,
               margin: const EdgeInsets.all(16),
             ),
           );
@@ -364,7 +412,16 @@ class _ExportScreenState extends State<ExportScreen> {
                                       'csv',
                                       'CSV',
                                       Icons.table_chart_rounded,
-                                      'Spreadsheet compatible',
+                                      'Spreadsheet',
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: _buildFormatOption(
+                                      'pdf',
+                                      'PDF',
+                                      Icons.picture_as_pdf_rounded,
+                                      'Professional',
                                     ),
                                   ),
                                 ],

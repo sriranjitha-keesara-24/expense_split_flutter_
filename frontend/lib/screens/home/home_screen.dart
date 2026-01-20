@@ -14,6 +14,8 @@ import '../activity/activity_screen.dart';
 import '../expenses/add_expense_screen.dart';
 import '../settlements/balances_screen.dart';
 import '../analytics/analytics_screen.dart';
+import '../notifications/notification_screen.dart';
+import 'package:frontend/providers/notification_provider.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -61,6 +63,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     await groupProvider.loadGroups();
     if (mounted) {
       await expenseProvider.loadOverallBalance();
+      await context.read<NotificationProvider>().loadNotifications();
     }
   }
 
@@ -175,7 +178,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
           color: isActive
-              ? const Color(0xFF6366F1).withOpacity(0.08)
+              ? AppTheme.primaryColor.withOpacity(0.1)
               : Colors.transparent,
           borderRadius: BorderRadius.circular(14),
         ),
@@ -220,7 +223,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
         return RefreshIndicator(
           onRefresh: _loadData,
-          color: const Color(0xFF6366F1),
+          color: AppTheme.primaryColor,
           child: CustomScrollView(
             physics: const BouncingScrollPhysics(),
             slivers: [
@@ -232,11 +235,11 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                       colors: [
-                        Color(0xFF6366F1),
-                        Color(0xFF8B5CF6),
-                        Color(0xFFA855F7),
+                        AppTheme.primaryColor,
+                        AppTheme.primaryDark,
+                        // Color(0xFFFF8E53), // Orange start
+                        // AppTheme.primaryColor, // Coral end
                       ],
-                      stops: [0.0, 0.5, 1.0],
                     ),
                   ),
                   child: SafeArea(
@@ -250,62 +253,130 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    _getGreeting(),
-                                    style: TextStyle(
-                                      color: Colors.white.withOpacity(0.85),
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w400,
-                                      letterSpacing: -0.2,
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      _getGreeting(),
+                                      style: TextStyle(
+                                        color: Colors.white.withOpacity(0.85),
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w400,
+                                        letterSpacing: -0.2,
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    user?.name.split(' ').first ?? 'User',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 28,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: -0.8,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              // Avatar - Navigate to Profile
-                              GestureDetector(
-                                onTap: () {
-                                  HapticFeedback.lightImpact();
-                                  setState(() => _currentIndex = 3);
-                                },
-                                child: Container(
-                                  padding: const EdgeInsets.all(3),
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: Colors.white.withOpacity(0.4),
-                                      width: 2,
-                                    ),
-                                  ),
-                                  child: CircleAvatar(
-                                    radius: 24,
-                                    backgroundColor: Colors.white.withOpacity(
-                                      0.15,
-                                    ),
-                                    child: Text(
-                                      user?.name.isNotEmpty == true
-                                          ? user!.name[0].toUpperCase()
-                                          : 'U',
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      user?.name.split(' ').first ?? 'User',
                                       style: const TextStyle(
                                         color: Colors.white,
-                                        fontSize: 20,
-                                        fontWeight: FontWeight.w600,
+                                        fontSize: 28,
+                                        fontWeight: FontWeight.w700,
+                                        letterSpacing: -0.8,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              // Notification Icon & Avatar Row
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  // Notification Icon with Badge
+                                  Consumer<NotificationProvider>(
+                                    builder: (context, notificationProvider, _) {
+                                      return GestureDetector(
+                                        onTap: () {
+                                          HapticFeedback.lightImpact();
+                                          Navigator.push(
+                                            context,
+                                            MaterialPageRoute(
+                                              builder: (_) =>
+                                                  const NotificationScreen(),
+                                            ),
+                                          );
+                                        },
+                                        child: Stack(
+                                          clipBehavior: Clip.none,
+                                          children: [
+                                            const Icon(
+                                              Icons.notifications_none_rounded,
+                                              color: Colors.white,
+                                              size: 30,
+                                            ),
+                                            if (notificationProvider
+                                                    .unreadCount >
+                                                0)
+                                              Positioned(
+                                                right: -4,
+                                                top: -4,
+                                                child: Container(
+                                                  padding: const EdgeInsets.all(
+                                                    4,
+                                                  ),
+                                                  decoration:
+                                                      const BoxDecoration(
+                                                        color: Colors.red,
+                                                        shape: BoxShape.circle,
+                                                      ),
+                                                  constraints:
+                                                      const BoxConstraints(
+                                                        minWidth: 16,
+                                                        minHeight: 16,
+                                                      ),
+                                                  child: Text(
+                                                    '${notificationProvider.unreadCount > 9 ? '9+' : notificationProvider.unreadCount}',
+                                                    style: const TextStyle(
+                                                      color: Colors.white,
+                                                      fontSize: 10,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                    ),
+                                                    textAlign: TextAlign.center,
+                                                  ),
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                  const SizedBox(width: 16),
+                                  // Avatar - Navigate to Profile
+                                  GestureDetector(
+                                    onTap: () {
+                                      HapticFeedback.lightImpact();
+                                      setState(() => _currentIndex = 3);
+                                    },
+                                    child: Container(
+                                      padding: const EdgeInsets.all(3),
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: Colors.white.withOpacity(0.4),
+                                          width: 2,
+                                        ),
+                                      ),
+                                      child: CircleAvatar(
+                                        radius: 20,
+                                        backgroundColor: Colors.white
+                                            .withOpacity(0.15),
+                                        child: Text(
+                                          user?.name.isNotEmpty == true
+                                              ? user!.name[0].toUpperCase()
+                                              : 'U',
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 18,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
+                                ],
                               ),
                             ],
                           ),
@@ -314,20 +385,20 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                           Row(
                             children: [
                               Expanded(
-                                child: _buildGlassBalanceCard(
-                                  'You are owed',
-                                  balance?.totalOwed ?? 0,
-                                  const Color(0xFF4ADE80),
-                                  Icons.arrow_downward_rounded,
+                                child: _buildDarkBalanceCard(
+                                  'You owe',
+                                  balance?.totalOwing ?? 0,
+                                  const Color(0xFFFF7675), // Soft Red
+                                  Icons.arrow_outward_rounded,
                                 ),
                               ),
                               const SizedBox(width: 14),
                               Expanded(
-                                child: _buildGlassBalanceCard(
-                                  'You owe',
-                                  balance?.totalOwing ?? 0,
-                                  const Color(0xFFFF6B8A),
-                                  Icons.arrow_upward_rounded,
+                                child: _buildDarkBalanceCard(
+                                  'Owes you',
+                                  balance?.totalOwed ?? 0,
+                                  const Color(0xFF55EFC4), // Mint
+                                  Icons.arrow_downward_rounded,
                                 ),
                               ),
                             ],
@@ -396,7 +467,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         _buildSectionHeader(
                           'Quick Actions',
                           Icons.flash_on_rounded,
-                          const Color(0xFF6366F1),
+                          AppTheme.primaryColor,
                         ),
                         const SizedBox(height: 16),
                         Row(
@@ -405,7 +476,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                               child: _buildQuickAction(
                                 'Add Expense',
                                 Icons.add_circle_outline_rounded,
-                                const Color(0xFF6366F1),
+                                AppTheme.primaryColor,
                                 () => _showGroupSelectorForExpense(context),
                               ),
                             ),
@@ -475,7 +546,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                           TextButton(
                             onPressed: () => setState(() => _currentIndex = 1),
                             style: TextButton.styleFrom(
-                              foregroundColor: const Color(0xFF6366F1),
+                              foregroundColor: AppTheme.primaryColor,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 12,
                                 vertical: 6,
@@ -500,7 +571,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                               child: Padding(
                                 padding: EdgeInsets.all(40),
                                 child: CircularProgressIndicator(
-                                  color: Color(0xFF6366F1),
+                                  color: AppTheme.primaryColor,
                                 ),
                               ),
                             );
@@ -558,52 +629,48 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     return 'Good Evening 🌙';
   }
 
-  Widget _buildGlassBalanceCard(
+  Widget _buildDarkBalanceCard(
     String label,
     double amount,
     Color accentColor,
     IconData icon,
   ) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.12),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withOpacity(0.15), width: 1),
+        color: const Color(0xFF2D3436), // Dark background
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: accentColor.withOpacity(0.2),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(icon, color: accentColor, size: 14),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    color: Colors.white.withOpacity(0.85),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    letterSpacing: -0.2,
-                  ),
+              Text(
+                label,
+                style: TextStyle(
+                  color: Colors.white.withOpacity(0.7),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
+              Icon(icon, color: accentColor, size: 20),
             ],
           ),
           const SizedBox(height: 12),
           Text(
             '\$${amount.toStringAsFixed(2)}',
-            style: TextStyle(
-              color: accentColor,
-              fontSize: 24,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 22,
               fontWeight: FontWeight.w700,
               letterSpacing: -0.5,
             ),

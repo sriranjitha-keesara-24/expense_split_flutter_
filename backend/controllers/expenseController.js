@@ -1,6 +1,8 @@
 const Expense = require('../models/Expense');
 const Group = require('../models/Group');
 const Transaction = require('../models/Transaction');
+const { createNotification } = require('./notificationController');
+
 
 // Helper function to calculate splits
 const calculateSplits = (amount, splitType, splitDetails, members) => {
@@ -144,6 +146,22 @@ const createExpense = async (req, res, next) => {
                     amount: split.amount,
                     currency: group.settings.currency,
                     description: `Share of "${description}"`,
+                });
+            }
+        }
+
+        // Notify group members
+        for (const member of group.getActiveMembers()) {
+            const memberId = member.user._id || member.user;
+            if (memberId.toString() !== req.user._id.toString()) {
+                await createNotification({
+                    recipient: memberId,
+                    sender: req.user._id,
+                    group: groupId,
+                    type: 'expense_added',
+                    title: 'New Expense Added',
+                    message: `${req.user.name} added "${description}" in ${group.name}`,
+                    data: { expenseId: expense._id },
                 });
             }
         }
@@ -405,6 +423,23 @@ const deleteExpense = async (req, res, next) => {
         expense.deletedAt = new Date();
         expense.deletedBy = req.user._id;
         await expense.save();
+
+        // Notify group members
+        const activeMembers = group.getActiveMembers();
+        for (const member of activeMembers) {
+            const memberId = member.user._id || member.user;
+            if (memberId.toString() !== req.user._id.toString()) {
+                await createNotification({
+                    recipient: memberId,
+                    sender: req.user._id,
+                    group: group._id,
+                    type: 'expense_deleted',
+                    title: 'Expense Deleted',
+                    message: `${req.user.name} deleted the expense "${expense.description}" from ${group.name}`,
+                    data: { groupId: group._id }
+                });
+            }
+        }
 
         // Update group total
         group.totalExpenses -= expense.amount;

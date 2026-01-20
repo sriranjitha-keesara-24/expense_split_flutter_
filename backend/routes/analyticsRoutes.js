@@ -3,7 +3,8 @@ const router = express.Router();
 const {
     getOverview,
     getCategoryBreakdown,
-    getMonthlyTrends,
+    getTrends,
+    getIndividualVsGroup,
     getExportData,
     getRecurringExpenses,
 } = require('../controllers/analyticsController');
@@ -14,7 +15,8 @@ router.use(protect);
 
 router.get('/overview', getOverview);
 router.get('/categories', getCategoryBreakdown);
-router.get('/monthly', getMonthlyTrends);
+router.get('/trends', getTrends);
+router.get('/individual-vs-group', getIndividualVsGroup);
 router.get('/export', getExportData);
 router.get('/recurring', getRecurringExpenses);
 

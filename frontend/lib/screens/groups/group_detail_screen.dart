@@ -7,6 +7,7 @@ import '../../models/group.dart';
 import '../expenses/add_expense_screen.dart';
 import '../settlements/balances_screen.dart';
 import 'group_settings_screen.dart';
+import '../chat/group_chat_screen.dart';
 
 class GroupDetailScreen extends StatefulWidget {
   final String groupId;
@@ -394,6 +395,23 @@ class _GroupDetailScreenState extends State<GroupDetailScreen>
                     ),
                   ),
                   actions: [
+                    IconButton(
+                      icon: const Icon(
+                        Icons.chat_bubble_outline,
+                        color: Colors.white,
+                      ),
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => GroupChatScreen(
+                              groupId: widget.groupId,
+                              groupName: group.name,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
                     PopupMenuButton<String>(
                       icon: const Icon(Icons.more_vert, color: Colors.white),
                       onSelected: (value) async {

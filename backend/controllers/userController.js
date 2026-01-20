@@ -1,4 +1,5 @@
 const User = require('../models/User');
+const { createNotification } = require('./notificationController');
 
 // @desc    Get user profile
 // @route   GET /api/users/:id
@@ -152,6 +153,15 @@ const sendFriendRequest = async (req, res, next) => {
 
         await targetUser.save();
 
+        // Send notification
+        await createNotification({
+            recipient: userId,
+            sender: req.user._id,
+            type: 'friend_request_received',
+            title: 'New Friend Request',
+            message: `${req.user.name} sent you a friend request`,
+        });
+
         res.json({
             success: true,
             message: 'Friend request sent successfully',
@@ -189,6 +199,15 @@ const respondToFriendRequest = async (req, res, next) => {
             });
 
             request.status = 'accepted';
+
+            // Send notification
+            await createNotification({
+                recipient: request.from,
+                sender: req.user._id,
+                type: 'friend_request_accepted',
+                title: 'Friend Request Accepted',
+                message: `${req.user.name} accepted your friend request`,
+            });
         } else {
             request.status = 'rejected';
         }
@@ -253,7 +272,7 @@ const getFriends = async (req, res, next) => {
 // @access  Private
 const removeFriend = async (req, res, next) => {
     try {
-        const { friendId } = req.params;
+        const { id: friendId } = req.params;
 
         // Remove from both users
         await User.findByIdAndUpdate(req.user._id, {
@@ -263,6 +282,17 @@ const removeFriend = async (req, res, next) => {
         await User.findByIdAndUpdate(friendId, {
             $pull: { friends: req.user._id },
         });
+
+        const friend = await User.findById(friendId);
+        if (friend) {
+            await createNotification({
+                recipient: friendId,
+                sender: req.user._id,
+                type: 'friend_removed',
+                title: 'Friend Removed',
+                message: `${req.user.name} removed you from their friends`,
+            });
+        }
 
         res.json({
             success: true,

@@ -170,7 +170,10 @@ expenseSchema.methods.getTotalPaid = function () {
 // Get user's share
 expenseSchema.methods.getUserShare = function (userId) {
     const detail = this.splitDetails.find(
-        (d) => d.user.toString() === userId.toString()
+        (d) => {
+            const dUserId = d.user._id ? d.user._id.toString() : d.user.toString();
+            return dUserId === userId.toString();
+        }
     );
     return detail ? detail.amount : 0;
 };
@@ -178,7 +181,10 @@ expenseSchema.methods.getUserShare = function (userId) {
 // Get user's paid amount
 expenseSchema.methods.getUserPaidAmount = function (userId) {
     const paid = this.paidBy.find(
-        (p) => p.user.toString() === userId.toString()
+        (p) => {
+            const pUserId = p.user._id ? p.user._id.toString() : p.user.toString();
+            return pUserId === userId.toString();
+        }
     );
     return paid ? paid.amount : 0;
 };

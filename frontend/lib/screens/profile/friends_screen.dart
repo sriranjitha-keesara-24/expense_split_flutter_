@@ -100,14 +100,14 @@ class _FriendsScreenState extends State<FriendsScreen>
 
   Future<void> _sendFriendRequest(String userId) async {
     HapticFeedback.mediumImpact();
-    final success = await _userService.sendFriendRequest(userId);
+    final response = await _userService.sendFriendRequest(userId);
     if (mounted) {
-      _showSnackBar(
-        success ? 'Friend request sent! 📬' : 'Failed to send request',
-        success,
-      );
-      if (success)
+      if (response.success) {
+        _showSnackBar('Friend request sent! 📬', true);
         setState(() => _searchResults.removeWhere((u) => u.id == userId));
+      } else {
+        _showSnackBar(response.message ?? 'Failed to send request', false);
+      }
     }
   }
 

@@ -2,6 +2,8 @@ const Settlement = require('../models/Settlement');
 const Expense = require('../models/Expense');
 const Group = require('../models/Group');
 const Transaction = require('../models/Transaction');
+const { createNotification } = require('./notificationController');
+
 
 // Helper function to calculate net balances
 const calculateBalances = async (groupId) => {
@@ -227,12 +229,74 @@ const createSettlement = async (req, res, next) => {
             description: `Settlement payment`,
         });
 
+        // Notify payee
+        if (payerId !== payeeId) {
+            await createNotification({
+                recipient: payeeId,
+                sender: req.user._id,
+                group: groupId,
+                type: 'settlement_added',
+                title: 'Settlement Received',
+                message: `${req.user.name} recorded a settlement of ${group.settings.currency} ${amount}`,
+                data: { settlementId: settlement._id },
+            });
+        }
+
         await settlement.populate('payer', 'name email avatar');
         await settlement.populate('payee', 'name email avatar');
 
         res.status(201).json({
             success: true,
             data: settlement,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+// @desc    Delete a settlement
+// @route   DELETE /api/settlements/:id
+// @access  Private
+const deleteSettlement = async (req, res, next) => {
+    try {
+        const settlement = await Settlement.findById(req.params.id);
+
+        if (!settlement) {
+            res.status(404);
+            throw new Error('Settlement not found');
+        }
+
+        const group = await Group.findById(settlement.group);
+        const isAdmin = group.isAdmin(req.user._id);
+        const isCreator = settlement.createdBy.toString() === req.user._id.toString();
+
+        if (!isAdmin && !isCreator) {
+            res.status(403);
+            throw new Error('Not authorized to delete this settlement');
+        }
+
+        // Delete the settlement record (or soft delete if preferred, but Settlements usually don't have isDeleted field in this codebase based on what I see)
+        await Settlement.findByIdAndDelete(req.params.id);
+
+        // Delete associated transaction
+        await Transaction.deleteMany({ settlement: req.params.id });
+
+        // Notify payee
+        if (settlement.payee.toString() !== req.user._id.toString()) {
+            await createNotification({
+                recipient: settlement.payee,
+                sender: req.user._id,
+                group: group._id,
+                type: 'settlement_deleted',
+                title: 'Settlement Cancelled',
+                message: `${req.user.name} cancelled/deleted a settlement of ${settlement.currency} ${settlement.amount}`,
+                data: { groupId: group._id },
+            });
+        }
+
+        res.json({
+            success: true,
+            message: 'Settlement deleted successfully',
         });
     } catch (error) {
         next(error);
@@ -371,6 +435,7 @@ module.exports = {
     getGroupBalances,
     getSimplifiedSettlements,
     createSettlement,
+    deleteSettlement,
     getGroupSettlements,
     getUserOverallBalance,
     getTransactionHistory,

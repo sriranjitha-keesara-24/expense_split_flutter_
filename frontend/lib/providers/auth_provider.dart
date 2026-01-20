@@ -14,6 +14,7 @@ class AuthProvider with ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get error => _error;
   bool get isAuthenticated => _user != null;
+  String? get token => ApiService().token;
 
   Future<void> initialize() async {
     _isLoading = true;

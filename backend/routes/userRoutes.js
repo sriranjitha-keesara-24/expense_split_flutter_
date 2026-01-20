@@ -38,7 +38,7 @@ router.get('/friends', getFriends);
 router.get('/friends/requests', getFriendRequests);
 router.post('/friends/request', sendFriendRequest);
 router.put('/friends/request/:requestId', respondToFriendRequest);
-router.delete('/friends/:friendId', mongoIdValidation, validate, removeFriend);
+router.delete('/friends/:id', mongoIdValidation, validate, removeFriend);
 
 module.exports = router;
 

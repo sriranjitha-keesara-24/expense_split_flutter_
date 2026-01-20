@@ -41,15 +41,31 @@ class AnalyticsService {
     throw Exception(response.message ?? 'Failed to load category breakdown');
   }
 
-  // Get monthly trends
-  Future<List<Map<String, dynamic>>> getMonthlyTrends({int months = 6}) async {
+  // Get spending trends (monthly or yearly)
+  Future<List<Map<String, dynamic>>> getTrends({
+    String type = 'monthly',
+    int range = 6,
+  }) async {
     final response = await _apiService.get(
-      '${ApiConfig.baseUrl}/analytics/monthly?months=$months',
+      '${ApiConfig.baseUrl}/analytics/trends?type=$type&range=$range',
     );
     if (response.success) {
       return List<Map<String, dynamic>>.from(response.data);
     }
-    throw Exception(response.message ?? 'Failed to load monthly trends');
+    throw Exception(response.message ?? 'Failed to load spending trends');
+  }
+
+  // Get individual vs group spending
+  Future<Map<String, dynamic>> getIndividualVsGroup() async {
+    final response = await _apiService.get(
+      '${ApiConfig.baseUrl}/analytics/individual-vs-group',
+    );
+    if (response.success) {
+      return Map<String, dynamic>.from(response.data);
+    }
+    throw Exception(
+      response.message ?? 'Failed to load individual vs group spending',
+    );
   }
 
   // Get export data
@@ -89,12 +105,8 @@ class AnalyticsService {
       url += '&endDate=${endDate.toIso8601String()}';
     }
 
-    final response = await _apiService.get(url);
-    if (response.success) {
-      // For CSV, the data is the CSV string
-      return response.data.toString();
-    }
-    throw Exception(response.message ?? 'Failed to export CSV');
+    // Use getRawText for CSV since it returns plain text, not JSON
+    return await _apiService.getRawText(url);
   }
 
   // Get recurring expenses

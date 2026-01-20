@@ -10,6 +10,7 @@ import 'theme_screen.dart';
 import 'privacy_security_screen.dart';
 import 'help_support_screen.dart';
 import 'about_screen.dart';
+import '../notifications/notification_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -303,7 +304,12 @@ class _ProfileScreenState extends State<ProfileScreen>
                             'Notifications',
                             'Manage notifications',
                             const Color(0xFFFF6B8A),
-                            () {},
+                            () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const NotificationScreen(),
+                              ),
+                            ),
                           ),
                         ]),
                         const SizedBox(height: 24),

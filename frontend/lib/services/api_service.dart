@@ -54,6 +54,22 @@ class ApiService {
     }
   }
 
+  // Method to get raw text response (for CSV export)
+  Future<String> getRawText(String url) async {
+    try {
+      Uri uri = Uri.parse(url);
+      final response = await http.get(uri, headers: headers);
+
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        return response.body;
+      } else {
+        throw Exception('Failed to fetch data: ${response.statusCode}');
+      }
+    } catch (e) {
+      throw Exception(e.toString());
+    }
+  }
+
   Future<ApiResponse> post(String url, {dynamic body}) async {
     try {
       final response = await http.post(
@@ -96,6 +112,10 @@ class ApiService {
   }
 
   ApiResponse _handleResponse(http.Response response) {
+    if (response.body.isEmpty) {
+      return ApiResponse(success: response.statusCode < 300);
+    }
+
     final data = jsonDecode(response.body);
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
@@ -103,12 +123,14 @@ class ApiService {
         success: true,
         data: data['data'],
         message: data['message'],
+        fullData: data,
       );
     } else {
       return ApiResponse(
         success: false,
         message: data['message'] ?? 'An error occurred',
         errors: data['errors'],
+        fullData: data,
       );
     }
   }
@@ -141,6 +163,13 @@ class ApiResponse {
   final dynamic data;
   final String? message;
   final List<dynamic>? errors;
+  final Map<String, dynamic>? fullData;
 
-  ApiResponse({required this.success, this.data, this.message, this.errors});
+  ApiResponse({
+    required this.success,
+    this.data,
+    this.message,
+    this.errors,
+    this.fullData,
+  });
 }

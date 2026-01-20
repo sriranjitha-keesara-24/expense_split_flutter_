@@ -14,8 +14,12 @@ class AnalyticsProvider extends ChangeNotifier {
   List<CategoryData> _categories = [];
   double _totalSpending = 0;
 
-  // Monthly trends
-  List<MonthlyData> _monthlyTrends = [];
+  // Trends data
+  List<TrendData> _trends = [];
+  String _trendType = 'monthly';
+
+  // Individual vs Group data
+  IndividualVsGroupData? _individualVsGroup;
 
   // Recurring expenses
   List<Map<String, dynamic>> _recurringExpenses = [];
@@ -26,7 +30,9 @@ class AnalyticsProvider extends ChangeNotifier {
   Map<String, dynamic>? get overview => _overview;
   List<CategoryData> get categories => _categories;
   double get totalSpending => _totalSpending;
-  List<MonthlyData> get monthlyTrends => _monthlyTrends;
+  List<TrendData> get trends => _trends;
+  String get trendType => _trendType;
+  IndividualVsGroupData? get individualVsGroup => _individualVsGroup;
   List<Map<String, dynamic>> get recurringExpenses => _recurringExpenses;
 
   // Computed getters
@@ -90,22 +96,40 @@ class AnalyticsProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> loadMonthlyTrends({int months = 6}) async {
+  Future<void> loadTrends({String type = 'monthly', int range = 6}) async {
+    _isLoading = true;
+    _error = null;
+    _trendType = type;
+    notifyListeners();
+
+    try {
+      final data = await _analyticsService.getTrends(type: type, range: range);
+      _trends = data
+          .map(
+            (m) => TrendData(
+              label: m['label'],
+              spent: (m['spent'] ?? 0).toDouble(),
+              count: m['count'] ?? 0,
+              type: type,
+            ),
+          )
+          .toList();
+    } catch (e) {
+      _error = e.toString();
+    }
+
+    _isLoading = false;
+    notifyListeners();
+  }
+
+  Future<void> loadIndividualVsGroup() async {
     _isLoading = true;
     _error = null;
     notifyListeners();
 
     try {
-      final data = await _analyticsService.getMonthlyTrends(months: months);
-      _monthlyTrends = data
-          .map(
-            (m) => MonthlyData(
-              month: m['month'],
-              spent: (m['spent'] ?? 0).toDouble(),
-              count: m['count'] ?? 0,
-            ),
-          )
-          .toList();
+      final data = await _analyticsService.getIndividualVsGroup();
+      _individualVsGroup = IndividualVsGroupData.fromJson(data);
     } catch (e) {
       _error = e.toString();
     }
@@ -138,7 +162,8 @@ class AnalyticsProvider extends ChangeNotifier {
       await Future.wait([
         loadOverview(),
         loadCategoryBreakdown(),
-        loadMonthlyTrends(),
+        loadTrends(),
+        loadIndividualVsGroup(),
       ]);
     } catch (e) {
       _error = e.toString();
@@ -210,15 +235,25 @@ class CategoryData {
   }
 }
 
-class MonthlyData {
-  final String month;
+class TrendData {
+  final String label;
   final double spent;
   final int count;
+  final String type;
 
-  MonthlyData({required this.month, required this.spent, required this.count});
+  TrendData({
+    required this.label,
+    required this.spent,
+    required this.count,
+    required this.type,
+  });
 
-  String get displayMonth {
-    final parts = month.split('-');
+  String get displayLabel {
+    if (type == 'yearly') return label;
+
+    final parts = label.split('-');
+    if (parts.length < 2) return label;
+
     final months = [
       'Jan',
       'Feb',
@@ -235,5 +270,53 @@ class MonthlyData {
     ];
     final monthIndex = int.parse(parts[1]) - 1;
     return months[monthIndex];
+  }
+}
+
+class IndividualVsGroupData {
+  final double individualSpent;
+  final double totalGroupSpent;
+  final List<GroupSpendDetail> groupBreakdown;
+
+  IndividualVsGroupData({
+    required this.individualSpent,
+    required this.totalGroupSpent,
+    required this.groupBreakdown,
+  });
+
+  factory IndividualVsGroupData.fromJson(Map<String, dynamic> json) {
+    return IndividualVsGroupData(
+      individualSpent: (json['individualSpent'] ?? 0).toDouble(),
+      totalGroupSpent: (json['totalGroupSpent'] ?? 0).toDouble(),
+      groupBreakdown: (json['groupBreakdown'] as List? ?? [])
+          .map((g) => GroupSpendDetail.fromJson(g))
+          .toList(),
+    );
+  }
+}
+
+class GroupSpendDetail {
+  final String groupId;
+  final String groupName;
+  final double userShare;
+  final double groupTotal;
+  final double percentage;
+
+  GroupSpendDetail({
+    required this.groupId,
+    required this.groupName,
+    required this.userShare,
+    required this.groupTotal,
+    required this.percentage,
+  });
+
+  factory GroupSpendDetail.fromJson(Map<String, dynamic> json) {
+    return GroupSpendDetail(
+      groupId: json['groupId'],
+      groupName: json['groupName'],
+      userShare: (json['userShare'] ?? 0).toDouble(),
+      groupTotal: (json['groupTotal'] ?? 0).toDouble(),
+      percentage: double.tryParse(json['percentage'].toString()) ?? 0,
+    );
   }
 }

@@ -118,7 +118,10 @@ const getCategoryBreakdown = async (req, res, next) => {
             dateFilter.$gte = new Date(startDate);
         }
         if (endDate) {
-            dateFilter.$lte = new Date(endDate);
+            // Set end date to end of day (23:59:59.999) to include all expenses on that day
+            const endDateObj = new Date(endDate);
+            endDateObj.setHours(23, 59, 59, 999);
+            dateFilter.$lte = endDateObj;
         }
 
         const query = {
@@ -165,13 +168,13 @@ const getCategoryBreakdown = async (req, res, next) => {
     }
 };
 
-// @desc    Get monthly spending trends
-// @route   GET /api/analytics/monthly
+// @desc    Get spending trends (monthly or yearly)
+// @route   GET /api/analytics/trends
 // @access  Private
-const getMonthlyTrends = async (req, res, next) => {
+const getTrends = async (req, res, next) => {
     try {
         const userId = req.user.id;
-        const { months = 6 } = req.query;
+        const { type = 'monthly', range = 6 } = req.query;
 
         // Get all groups where user is a member
         const groups = await Group.find({
@@ -184,7 +187,14 @@ const getMonthlyTrends = async (req, res, next) => {
         // Calculate date range
         const endDate = new Date();
         const startDate = new Date();
-        startDate.setMonth(startDate.getMonth() - parseInt(months));
+
+        if (type === 'yearly') {
+            startDate.setFullYear(startDate.getFullYear() - parseInt(range));
+            startDate.setMonth(0);
+            startDate.setDate(1);
+        } else {
+            startDate.setMonth(startDate.getMonth() - parseInt(range));
+        }
 
         const expenses = await Expense.find({
             group: { $in: groupIds },
@@ -192,38 +202,102 @@ const getMonthlyTrends = async (req, res, next) => {
             date: { $gte: startDate, $lte: endDate },
         });
 
-        // Group by month
-        const monthlyData = {};
+        const trendData = {};
 
-        for (let i = 0; i < parseInt(months); i++) {
-            const date = new Date();
-            date.setMonth(date.getMonth() - i);
-            const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-            monthlyData[key] = { spent: 0, count: 0 };
-        }
+        if (type === 'yearly') {
+            for (let i = 0; i < parseInt(range); i++) {
+                const year = endDate.getFullYear() - i;
+                trendData[year] = { spent: 0, count: 0 };
+            }
 
-        for (const expense of expenses) {
-            const date = new Date(expense.date);
-            const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+            for (const expense of expenses) {
+                const year = new Date(expense.date).getFullYear();
+                if (trendData[year]) {
+                    trendData[year].spent += expense.getUserShare(userId);
+                    trendData[year].count += 1;
+                }
+            }
+        } else {
+            for (let i = 0; i < parseInt(range); i++) {
+                const date = new Date();
+                date.setMonth(date.getMonth() - i);
+                const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+                trendData[key] = { spent: 0, count: 0 };
+            }
 
-            if (monthlyData[key]) {
-                monthlyData[key].spent += expense.getUserShare(userId);
-                monthlyData[key].count += 1;
+            for (const expense of expenses) {
+                const date = new Date(expense.date);
+                const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+
+                if (trendData[key]) {
+                    trendData[key].spent += expense.getUserShare(userId);
+                    trendData[key].count += 1;
+                }
             }
         }
 
-        // Convert to array and sort
-        const trends = Object.entries(monthlyData)
-            .map(([month, data]) => ({
-                month,
+        const trends = Object.entries(trendData)
+            .map(([label, data]) => ({
+                label,
                 spent: data.spent,
                 count: data.count,
             }))
-            .sort((a, b) => a.month.localeCompare(b.month));
+            .sort((a, b) => a.label.localeCompare(b.label));
 
         res.status(200).json({
             success: true,
             data: trends,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+// @desc    Get individual vs group spending
+// @route   GET /api/analytics/individual-vs-group
+// @access  Private
+const getIndividualVsGroup = async (req, res, next) => {
+    try {
+        const userId = req.user.id;
+
+        const groups = await Group.find({
+            'members.user': userId,
+            isDeleted: false,
+        });
+
+        const groupIds = groups.map(g => g._id);
+
+        const expenses = await Expense.find({
+            group: { $in: groupIds },
+            isDeleted: false,
+        });
+
+        const stats = {
+            individualSpent: 0,
+            totalGroupSpent: 0,
+            groupBreakdown: [],
+        };
+
+        for (const group of groups) {
+            const groupExpenses = expenses.filter(e => e.group.toString() === group._id.toString());
+            const groupTotal = groupExpenses.reduce((sum, e) => sum + e.amount, 0);
+            const userShareTotal = groupExpenses.reduce((sum, e) => sum + e.getUserShare(userId), 0);
+
+            stats.individualSpent += userShareTotal;
+            stats.totalGroupSpent += groupTotal;
+
+            stats.groupBreakdown.push({
+                groupId: group._id,
+                groupName: group.name,
+                userShare: userShareTotal,
+                groupTotal: groupTotal,
+                percentage: groupTotal > 0 ? (userShareTotal / groupTotal * 100).toFixed(1) : 0,
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            data: stats,
         });
     } catch (error) {
         next(error);
@@ -255,7 +329,12 @@ const getExportData = async (req, res, next) => {
         if (startDate || endDate) {
             query.date = {};
             if (startDate) query.date.$gte = new Date(startDate);
-            if (endDate) query.date.$lte = new Date(endDate);
+            if (endDate) {
+                // Set end date to end of day (23:59:59.999) to include all expenses on that day
+                const endDateObj = new Date(endDate);
+                endDateObj.setHours(23, 59, 59, 999);
+                query.date.$lte = endDateObj;
+            }
         }
 
         const expenses = await Expense.find(query)
@@ -369,7 +448,8 @@ const getRecurringExpenses = async (req, res, next) => {
 module.exports = {
     getOverview,
     getCategoryBreakdown,
-    getMonthlyTrends,
+    getTrends,
+    getIndividualVsGroup,
     getExportData,
     getRecurringExpenses,
 };

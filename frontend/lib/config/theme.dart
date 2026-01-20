@@ -1,52 +1,52 @@
 import 'package:flutter/material.dart';
-import 'dart:ui';
 
 class AppTheme {
-  // Premium Color Palette - Curated HSL-based colors
-  static const Color primaryColor = Color(0xFF5B4FCF); // Rich indigo
-  static const Color primaryDark = Color(0xFF4A3FB8);
-  static const Color primaryLight = Color(0xFF7C6EE6);
-  static const Color secondaryColor = Color(0xFF00D9A5); // Mint green
-  static const Color accentColor = Color(0xFFFF6B8A); // Coral pink
+  // Premium Color Palette - Coral Theme
+  static const Color primaryColor = Color(0xFFFF7675); // Coral Red
+  static const Color primaryDark = Color(0xFFFF5252);
+  static const Color primaryLight = Color(0xFFFF8A80);
+  static const Color secondaryColor = Color(0xFF2D3436); // Dark Slate
+  static const Color accentColor = Color(0xFF00B894); // Mint Green (Success)
 
   // Background colors
-  static const Color backgroundColor = Color(0xFFF7F8FC);
+  static const Color backgroundColor = Color(
+    0xFFFFF5F5,
+  ); // Soft Coral/Pinkish White
   static const Color surfaceColor = Color(0xFFFFFFFF);
   static const Color cardColor = Color(0xFFFFFFFF);
 
   // Text hierarchy
-  static const Color textPrimary = Color(0xFF1E1E2D);
-  static const Color textSecondary = Color(0xFF6E7191);
-  static const Color textLight = Color(0xFF9599B3);
+  static const Color textPrimary = Color(0xFF2D3436); // Dark Slate
+  static const Color textSecondary = Color(0xFF636E72); // Muted Grey
+  static const Color textLight = Color(0xFFB2BEC3);
 
-  // Semantic colors - refined
-  static const Color success = Color(0xFF00C48C);
-  static const Color warning = Color(0xFFFFB800);
-  static const Color error = Color(0xFFFF5B5B);
-  static const Color info = Color(0xFF4B9BFF);
+  // Semantic colors
+  static const Color success = Color(0xFF00B894); // Mint Green
+  static const Color warning = Color(0xFFFDCB6E); // Sunflower Yellow
+  static const Color error = Color(0xFFFF7675); // Soft Red
+  static const Color info = Color(0xFF0984E3); // Electron Blue
 
   // Premium Gradients
   static const LinearGradient primaryGradient = LinearGradient(
-    colors: [Color(0xFF667eea), Color(0xFF764ba2)],
+    colors: [Color(0xFFFF7675), Color(0xFFFF5252)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
-  static const LinearGradient premiumGradient = LinearGradient(
-    colors: [Color(0xFF6366F1), Color(0xFF8B5CF6), Color(0xFFA855F7)],
-    stops: [0.0, 0.5, 1.0],
+  static const LinearGradient darkGradient = LinearGradient(
+    colors: [Color(0xFFB71C1C), Color(0xFF7F0000)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
   static const LinearGradient successGradient = LinearGradient(
-    colors: [Color(0xFF00C48C), Color(0xFF00E4A0)],
+    colors: [Color(0xFF00B894), Color(0xFF00CEC9)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
-  static const LinearGradient warmGradient = LinearGradient(
-    colors: [Color(0xFFFF6B8A), Color(0xFFFF8E53)],
+  static const LinearGradient dangerGradient = LinearGradient(
+    colors: [Color(0xFFFF7675), Color(0xFFFF5252)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
@@ -54,48 +54,42 @@ class AppTheme {
   // Premium Shadows
   static List<BoxShadow> get softShadow => [
     BoxShadow(
-      color: Colors.black.withOpacity(0.04),
+      color: const Color(0xFF2D3436).withOpacity(0.08),
       blurRadius: 20,
-      offset: const Offset(0, 4),
-      spreadRadius: 0,
-    ),
-    BoxShadow(
-      color: Colors.black.withOpacity(0.02),
-      blurRadius: 6,
-      offset: const Offset(0, 2),
+      offset: const Offset(0, 8),
       spreadRadius: 0,
     ),
   ];
 
   static List<BoxShadow> get mediumShadow => [
     BoxShadow(
-      color: Colors.black.withOpacity(0.06),
+      color: const Color(0xFF2D3436).withOpacity(0.12),
       blurRadius: 24,
-      offset: const Offset(0, 8),
-      spreadRadius: 0,
-    ),
-    BoxShadow(
-      color: Colors.black.withOpacity(0.04),
-      blurRadius: 8,
-      offset: const Offset(0, 2),
-      spreadRadius: 0,
+      offset: const Offset(0, 12),
+      spreadRadius: -4,
     ),
   ];
 
   static List<BoxShadow> get strongShadow => [
     BoxShadow(
-      color: const Color(0xFF667eea).withOpacity(0.25),
+      color: const Color(0xFFFF7675).withOpacity(0.25),
       blurRadius: 20,
-      offset: const Offset(0, 8),
+      offset: const Offset(0, 10),
       spreadRadius: 0,
     ),
   ];
 
-  // Glassmorphism decoration
+  // Decorations
+  static BoxDecoration get premiumCardDecoration => BoxDecoration(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(24),
+    boxShadow: softShadow,
+  );
+
   static BoxDecoration glassDecoration({
     Color? color,
     double opacity = 0.15,
-    double borderRadius = 20,
+    double borderRadius = 24,
     double borderOpacity = 0.2,
   }) {
     return BoxDecoration(
@@ -108,18 +102,11 @@ class AppTheme {
     );
   }
 
-  // Premium card decoration
-  static BoxDecoration get premiumCardDecoration => BoxDecoration(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(20),
-    boxShadow: softShadow,
-  );
-
   // Theme Data
   static ThemeData get lightTheme {
     return ThemeData(
       useMaterial3: true,
-      fontFamily: 'Inter',
+      fontFamily: 'Poppins', // Or Inter, check local fonts
       primaryColor: primaryColor,
       scaffoldBackgroundColor: backgroundColor,
       colorScheme: const ColorScheme.light(
@@ -139,44 +126,44 @@ class AppTheme {
         centerTitle: true,
         titleTextStyle: TextStyle(
           color: textPrimary,
-          fontSize: 18,
-          fontWeight: FontWeight.w600,
-          letterSpacing: -0.3,
+          fontSize: 20,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.5,
         ),
       ),
       cardTheme: CardThemeData(
         color: cardColor,
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: primaryColor,
           foregroundColor: Colors.white,
           elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
           ),
           textStyle: const TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w600,
-            letterSpacing: -0.2,
+            letterSpacing: 0.5,
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: primaryColor,
-          side: const BorderSide(color: primaryColor, width: 1.5),
-          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
+          side: const BorderSide(color: primaryColor, width: 2),
+          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
           ),
           textStyle: const TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w600,
-            letterSpacing: -0.2,
+            letterSpacing: 0.5,
           ),
         ),
       ),
@@ -186,55 +173,55 @@ class AppTheme {
           textStyle: const TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w600,
-            letterSpacing: -0.2,
+            letterSpacing: 0.5,
           ),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: const Color(0xFFF5F6FA),
+        fillColor: Colors.white,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 18,
-          vertical: 18,
+          horizontal: 20,
+          vertical: 20,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: Colors.grey.shade200, width: 1),
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: Colors.grey.withOpacity(0.1), width: 1),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           borderSide: const BorderSide(color: primaryColor, width: 2),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           borderSide: const BorderSide(color: error, width: 1.5),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           borderSide: const BorderSide(color: error, width: 2),
         ),
         hintStyle: TextStyle(
-          color: Colors.grey.shade400,
-          fontWeight: FontWeight.w400,
+          color: textSecondary.withOpacity(0.5),
+          fontWeight: FontWeight.w500,
         ),
-        prefixIconColor: textSecondary,
+        prefixIconColor: textPrimary,
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: primaryColor,
         foregroundColor: Colors.white,
         elevation: 8,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
         backgroundColor: surfaceColor,
         selectedItemColor: primaryColor,
-        unselectedItemColor: textSecondary,
-        showSelectedLabels: true,
-        showUnselectedLabels: true,
+        unselectedItemColor: textLight,
+        showSelectedLabels: false,
+        showUnselectedLabels: false,
         type: BottomNavigationBarType.fixed,
         elevation: 0,
       ),
