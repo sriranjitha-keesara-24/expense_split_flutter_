@@ -19,6 +19,10 @@ const memberSchema = new mongoose.Schema({
         type: Boolean,
         default: true,
     },
+    lastViewed: {
+        type: Date,
+        default: Date.now,
+    },
 });
 
 const groupSchema = new mongoose.Schema(

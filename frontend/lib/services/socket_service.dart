@@ -7,11 +7,20 @@ class SocketService {
   SocketService._internal();
 
   IO.Socket? _socket;
+  String? _currentToken;
 
   IO.Socket? get socket => _socket;
 
   void connect(String token) {
-    if (_socket != null && _socket!.connected) return;
+    if (_socket != null && _socket!.connected) {
+      if (_currentToken == token) {
+        return;
+      }
+      // Token changed, force disconnect to reconnect with new token
+      _socket!.disconnect();
+    }
+
+    _currentToken = token;
 
     // Use the base URL from ApiConfig but remove the /api suffix if present
     // and ensure it points to the root where socket.io is listening
@@ -40,19 +49,19 @@ class SocketService {
   }
 
   void joinGroup(String groupId) {
-    if (_socket != null && _socket!.connected) {
+    if (_socket != null) {
       _socket!.emit('join_group', groupId);
     }
   }
 
   void sendMessage(Map<String, dynamic> data) {
-    if (_socket != null && _socket!.connected) {
+    if (_socket != null) {
       _socket!.emit('send_message', data);
     }
   }
 
   void deleteMessage(Map<String, dynamic> data) {
-    if (_socket != null && _socket!.connected) {
+    if (_socket != null) {
       _socket!.emit('delete_message', data);
     }
   }

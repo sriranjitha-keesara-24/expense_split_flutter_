@@ -1,5 +1,6 @@
 const Group = require('../models/Group');
 const User = require('../models/User');
+const Message = require('../models/Message');
 const { createNotification } = require('./notificationController');
 
 
@@ -89,10 +90,34 @@ const getGroups = async (req, res, next) => {
             .populate('createdBy', 'name email avatar')
             .sort({ updatedAt: -1 });
 
+        const groupsWithUnread = await Promise.all(groups.map(async (group) => {
+            const member = group.members.find(
+                (m) => (m.user._id || m.user).toString() === req.user._id.toString()
+            );
+
+            let unreadCount = 0;
+            if (member && member.lastViewed) {
+                unreadCount = await Message.countDocuments({
+                    group: group._id,
+                    timestamp: { $gt: member.lastViewed }
+                });
+            } else if (member) {
+                // If no lastViewed (legacy), count all? Or specific date? 
+                // Let's assume 0 or count all if strictly needed. 
+                // For now, default to 0 to avoid massive numbers on legacy
+                unreadCount = 0;
+            }
+
+            return {
+                ...group.toObject(),
+                unreadCount
+            };
+        }));
+
         res.json({
             success: true,
-            count: groups.length,
-            data: groups,
+            count: groupsWithUnread.length,
+            data: groupsWithUnread,
         });
     } catch (error) {
         next(error);

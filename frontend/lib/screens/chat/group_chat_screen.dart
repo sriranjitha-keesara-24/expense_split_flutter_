@@ -28,15 +28,17 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final authProvider = context.read<AuthProvider>();
-      if (authProvider.user != null) {
-        context.read<ChatProvider>().initialize(
-          authProvider.user!.id,
-          authProvider.token!,
-        );
-        context.read<ChatProvider>().loadGroupMessages(widget.groupId);
-      }
+      _initializeChat();
     });
+  }
+
+  Future<void> _initializeChat() async {
+    final authProvider = context.read<AuthProvider>();
+    if (authProvider.user != null) {
+      final chatProvider = context.read<ChatProvider>();
+      await chatProvider.initialize(authProvider.user!.id, authProvider.token!);
+      await chatProvider.loadGroupMessages(widget.groupId);
+    }
   }
 
   void _sendMessage() {

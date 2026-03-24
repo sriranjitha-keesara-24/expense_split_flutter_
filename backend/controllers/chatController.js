@@ -35,7 +35,7 @@ const getGroupMessages = async (req, res, next) => {
 
         res.status(200).json({
             success: true,
-            data: messages.reverse(), // Send oldest first for chat UI
+            data: messages, // Send as is (Newest -> Oldest)
             pagination: {
                 page: parseInt(page),
                 limit: parseInt(limit)

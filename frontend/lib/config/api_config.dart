@@ -1,17 +1,30 @@
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
-import 'dart:io';
 
 class ApiConfig {
-  // Base URL - configured via .env file
-  // Edit .env file to change the API URL without modifying code
-  // Fallback to a default if .env is not loaded
-  static String get baseUrl {
-    return dotenv.env['API_BASE_URL'] ??
-        (Platform.isAndroid
-            ? 'http://10.0.2.2:5000/api' // Android emulator
-            : 'http://localhost:5000/api'); // iOS simulator/Web
+  static Future<void> init() async {
+    try {
+      // Load .env file
+      await dotenv.load(fileName: ".env");
+
+      // Optional: Check if backend is reachable
+      final isConnected = await checkConnection();
+      if (!isConnected) {
+        print('Warning: Could not connect to backend at $baseUrl');
+      } else {
+        print('Successfully connected to backend at $baseUrl');
+      }
+    } catch (e) {
+      print('Error initializing ApiConfig: $e');
+      // Don't throw error, allow app to continue with fallback URL
+    }
   }
+
+  // Hardcoded base URL - update this IP when your network changes
+  // To find your IP: ipconfig (Windows) or ifconfig (Mac/Linux)
+  static const String _baseUrl = 'http://192.168.1.38:5000/api';
+
+  static String get baseUrl => _baseUrl;
 
   // Add timeout and retry logic
   static const Duration timeout = Duration(seconds: 30);

@@ -12,7 +12,7 @@ const getOverview = async (req, res, next) => {
         // Get all groups where user is a member
         const groups = await Group.find({
             'members.user': userId,
-            isDeleted: false,
+            isArchived: false,
         });
 
         const groupIds = groups.map(g => g._id);
@@ -107,7 +107,7 @@ const getCategoryBreakdown = async (req, res, next) => {
         // Get all groups where user is a member
         const groups = await Group.find({
             'members.user': userId,
-            isDeleted: false,
+            isArchived: false,
         });
 
         const groupIds = groups.map(g => g._id);
@@ -179,7 +179,7 @@ const getTrends = async (req, res, next) => {
         // Get all groups where user is a member
         const groups = await Group.find({
             'members.user': userId,
-            isDeleted: false,
+            isArchived: false,
         });
 
         const groupIds = groups.map(g => g._id);
@@ -262,7 +262,7 @@ const getIndividualVsGroup = async (req, res, next) => {
 
         const groups = await Group.find({
             'members.user': userId,
-            isDeleted: false,
+            isArchived: false,
         });
 
         const groupIds = groups.map(g => g._id);
@@ -315,7 +315,7 @@ const getExportData = async (req, res, next) => {
         // Get all groups where user is a member
         const groups = await Group.find({
             'members.user': userId,
-            isDeleted: false,
+            isArchived: false,
         }).populate('members.user', 'name email');
 
         const groupIds = groups.map(g => g._id);
@@ -413,7 +413,7 @@ const getRecurringExpenses = async (req, res, next) => {
         // Get all groups where user is a member
         const groups = await Group.find({
             'members.user': userId,
-            isDeleted: false,
+            isArchived: false,
         });
 
         const groupIds = groups.map(g => g._id);

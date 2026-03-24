@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
+
+import 'config/api_config.dart';
 import 'config/theme.dart';
 import 'providers/auth_provider.dart';
 import 'providers/group_provider.dart';
@@ -15,9 +16,9 @@ import 'screens/home/home_screen.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
-    await dotenv.load(fileName: ".env");
+    await ApiConfig.init(); // Initialize dynamic config (also loads .env)
   } catch (e) {
-    debugPrint('Error loading .env file: $e');
+    debugPrint('Error initializing config: $e');
   }
   runApp(const MyApp());
 }
